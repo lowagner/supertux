@@ -408,6 +408,9 @@ PlayerStatus::set_hud_hint(PlayerStatusHUD* hud)
   m_hud = hud;
 }
 
+const float POCKET_POWER_UP_SPAWN_SPEED_Y = 325.0f;
+const float POCKET_POWER_UP_GRAVITY_MULTIPLIER = 0.4f;
+
 PlayerStatus::PocketPowerUp::PocketPowerUp(BonusType bonustype, Vector player_vel):
   PowerUp(Vector(0, 0), PowerUp::get_type_from_bonustype(bonustype)),
   m_cooldown_timer(),
@@ -415,8 +418,8 @@ PlayerStatus::PocketPowerUp::PocketPowerUp(BonusType bonustype, Vector player_ve
   m_visible(true)
 {
   physic.set_velocity_x(player_vel.x);
-  physic.set_velocity_y(player_vel.y -325.f);
-  physic.set_gravity_modifier(0.4f);
+  physic.set_velocity_y(player_vel.y - POCKET_POWER_UP_SPAWN_SPEED_Y);
+  physic.set_gravity_modifier(POCKET_POWER_UP_GRAVITY_MULTIPLIER);
   set_layer(LAYER_FOREGROUND1);
   m_col.m_group = COLGROUP_DISABLED;
 }
@@ -426,23 +429,24 @@ PlayerStatus::PocketPowerUp::update(float dt_sec)
 {
   PowerUp::update(dt_sec);
 
-  bool check = m_cooldown_timer.check();
-  if (!m_cooldown_timer.started() && !check && m_col.m_group != COLGROUP_TOUCHABLE)
-  {
-    float sector_gravity = Sector::get().get_gravity();
+  bool now_touchable = m_cooldown_timer.check();
+  if (now_touchable) {
+    m_visible = true;
+    m_blink_timer.stop();
+    m_col.m_group = COLGROUP_TOUCHABLE;
+  } else if (!m_cooldown_timer.started() && m_col.m_group != COLGROUP_TOUCHABLE) {
+    // TODO: i don't know why we need to multiply by 100 to get pixel gravity.
+    float sector_gravity = fabs(
+      POCKET_POWER_UP_GRAVITY_MULTIPLIER * 100.0f * Sector::get().get_gravity()
+    );
     if (sector_gravity == 0.0f) {
       // prevent potential division by zero
       sector_gravity = 0.01f;
     }
-    m_cooldown_timer.start(1.3f * 10.0f / sector_gravity);
+    // make the power up touchable at its peak.
+    float touch_cooldown_time = POCKET_POWER_UP_SPAWN_SPEED_Y / sector_gravity;
+    m_cooldown_timer.start(touch_cooldown_time);
     m_blink_timer.start(.15f, true);
-  }
-
-  if (check)
-  {
-    m_visible = true;
-    m_blink_timer.stop();
-    m_col.m_group = COLGROUP_TOUCHABLE;
   }
 
   if (m_blink_timer.check())
