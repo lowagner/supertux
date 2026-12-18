@@ -75,6 +75,8 @@ const std::vector<std::string> IDLE_STAGES
 const float WALK_ACCELERATION_X = 200;
 /** acceleration in horizontal direction when running */
 const float RUN_ACCELERATION_X = 400;
+/** acceleration when decelerating in the air due to no input */
+const float AIR_DECELERATION_X = 300;
 /** reduction factor for how much less acceleration you get while backflipping. */
 const float BACKFLIP_ACCELERATION_PENALTY = 0.5;
 /** acceleration when skidding */
@@ -1185,17 +1187,22 @@ Player::apply_friction()
 {
   bool is_on_ground = on_ground();
   float velx = m_physic.get_velocity_x();
-  if (is_on_ground && (fabsf(velx) < (m_stone ? 5.f : MIN_WALK_SPEED))) {
-    m_physic.set_velocity_x(0);
-    m_physic.set_acceleration_x(0);
-    return;
+  float friction = 0.0;
+  if (on_ground()) {
+    if ((fabsf(velx) < (m_stone ? 5.f : MIN_WALK_SPEED))) {
+      m_physic.set_velocity_x(0);
+      m_physic.set_acceleration_x(0);
+      return;
+    }
+    friction = WALK_ACCELERATION_X;
+    if (m_on_ice)
+      // we need this or else sliding on ice will cause Tux to go on for a very long time
+      friction *= (ICE_FRICTION_MULTIPLIER*(m_sliding ? 4.f : m_stone ? 5.f : 1.f));
+    else
+      friction *= (NORMAL_FRICTION_MULTIPLIER*(m_sliding ? 0.8f : m_stone ? 0.4f : 1.f));
+  } else if (!m_backflipping) {
+    friction = AIR_DECELERATION_X;
   }
-  float friction = WALK_ACCELERATION_X;
-  if (m_on_ice && is_on_ground)
-    //we need this or else sliding on ice will cause Tux to go on for a very long time
-    friction *= (ICE_FRICTION_MULTIPLIER*(m_sliding ? 4.f : m_stone ? 5.f : 1.f));
-  else
-    friction *= (NORMAL_FRICTION_MULTIPLIER*(m_sliding ? 0.8f : m_stone ? 0.4f : 1.f));
   if (velx < 0) {
     m_physic.set_acceleration_x(friction);
   } else if (velx > 0) {
