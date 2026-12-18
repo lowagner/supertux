@@ -1,0 +1,5 @@
+fix camera: shouldn't move in a small box, e.g., for turning around
+
+jumping on ladders: should activate if holding up, not just pressing up
+
+better art for powerups.
