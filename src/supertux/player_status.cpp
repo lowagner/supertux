@@ -274,7 +274,7 @@ PlayerStatus::give_item_from_pocket(Player* player)
 
   m_item_pockets[player->get_id()] = BONUS_NONE;
 
-  auto& powerup = Sector::get().add<PocketPowerUp>(bonustype, Vector(0,0));
+  auto& powerup = Sector::get().add<PocketPowerUp>(bonustype, player->get_velocity());
   powerup.set_pos(player->get_pos() - Vector(0.f, powerup.get_bbox().get_height() + 15));
 }
 
@@ -408,13 +408,14 @@ PlayerStatus::set_hud_hint(PlayerStatusHUD* hud)
   m_hud = hud;
 }
 
-PlayerStatus::PocketPowerUp::PocketPowerUp(BonusType bonustype, Vector pos):
-  PowerUp(pos, PowerUp::get_type_from_bonustype(bonustype)),
+PlayerStatus::PocketPowerUp::PocketPowerUp(BonusType bonustype, Vector player_vel):
+  PowerUp(Vector(0, 0), PowerUp::get_type_from_bonustype(bonustype)),
   m_cooldown_timer(),
   m_blink_timer(),
   m_visible(true)
 {
-  physic.set_velocity_y(-325.f);
+  physic.set_velocity_x(player_vel.x);
+  physic.set_velocity_y(player_vel.y -325.f);
   physic.set_gravity_modifier(0.4f);
   set_layer(LAYER_FOREGROUND1);
   m_col.m_group = COLGROUP_DISABLED;

@@ -92,7 +92,7 @@ private:
   class PocketPowerUp : public PowerUp
   {
   public:
-    PocketPowerUp(BonusType bonustype, Vector pos);
+    PocketPowerUp(BonusType bonustype, Vector player_vel);
     virtual void update(float dt_sec) override;
     virtual void draw(DrawingContext& context) override;
 
