@@ -1270,24 +1270,18 @@ Player::handle_horizontal_input()
   }
 
   float max_xm;
-  // do not run if we're holding something which slows us down
-  if ( m_grabbed_object && m_grabbed_object->is_hampering() ) {
+  if (holding_action) {
     ax = dirsign * WALK_ACCELERATION_X;
     max_xm = MAX_WALK_XM;
   } else {
-    if (holding_action) {
-      ax = dirsign * WALK_ACCELERATION_X;
-      max_xm = MAX_WALK_XM;
-    } else {
-      ax = dirsign * RUN_ACCELERATION_X;
-      max_xm = MAX_RUN_XM;
-    }
-    if (get_bonus() == BONUS_AIR) {
-      max_xm += BONUS_RUN_XM;
-    }
-    if (m_backflipping) {
-      ax *= BACKFLIP_ACCELERATION_PENALTY;
-    }
+    ax = dirsign * RUN_ACCELERATION_X;
+    max_xm = MAX_RUN_XM;
+  }
+  if (get_bonus() == BONUS_AIR) {
+    max_xm += BONUS_RUN_XM;
+  }
+  if (m_backflipping) {
+    ax *= BACKFLIP_ACCELERATION_PENALTY;
   }
   // limit speed
   if (vx >= max_xm) {
