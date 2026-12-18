@@ -1772,23 +1772,14 @@ Player::handle_input()
        Sector::get().is_free_of_statics(dest_, moving_object, true))
     {
       moving_object->set_pos(dest_.p1());
-      if (m_controller->hold(Control::UP))
-      {
-        m_grabbed_object->ungrab(*this, Direction::UP);
-      }
-      else if (m_controller->hold(Control::DOWN))
-      {
-        m_grabbed_object->ungrab(*this, Direction::DOWN);
-      }
-      else if (m_swimming || m_water_jump)
-      {
-        m_grabbed_object->ungrab(*this,
-          std::abs(m_swimming_angle) <= math::PI_2 ? Direction::RIGHT : Direction::LEFT);
-      }
-      else
-      {
-        m_grabbed_object->ungrab(*this, m_dir);
-      }
+      Direction release_dir = m_controller->hold(Control::UP)
+        ? Direction::UP
+        : m_controller->hold(Control::DOWN)
+        ? Direction::DOWN
+        : (m_swimming || m_water_jump)
+        ? (std::abs(m_swimming_angle) <= math::PI_2 ? Direction::RIGHT : Direction::LEFT)
+        : m_dir;
+      m_grabbed_object->ungrab(*this, release_dir);
       moving_object->del_remove_listener(m_grabbed_object_remove_listener.get());
       m_grabbed_object = nullptr;
       m_released_object = true;
