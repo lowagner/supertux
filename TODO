@@ -1,10 +1,9 @@
 fix camera: shouldn't move in a small box, e.g., for turning around
 
 jumping on ladders: should activate if holding up, not just pressing up
+* NOTE: this is what the code is doing, why does it feel bad in certain places???
 
 fireballs launch speed feels fast when not running
-
-powerup: doesn't stay blinking for too long
 
 better art for powerups.
 * jetpack for air_boost
