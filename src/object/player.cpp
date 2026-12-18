@@ -72,7 +72,7 @@ const std::vector<std::string> IDLE_STAGES
 
 /** acceleration in horizontal direction when walking
  * (all accelerations are in  pixel/s^2) */
-const float WALK_ACCELERATION_X = 300;
+const float WALK_ACCELERATION_X = 200;
 /** acceleration in horizontal direction when running */
 const float RUN_ACCELERATION_X = 400;
 /** acceleration when skidding */
@@ -82,7 +82,7 @@ const float SKID_TIME = .3f;
 /** maximum walk velocity (pixel/s) */
 const float MAX_WALK_XM = 230;
 /** maximum run velocity (pixel/s) */
-const float MAX_RUN_XM = 320;
+const float MAX_RUN_XM = 550;
 /** bonus run velocity addition (pixel/s) */
 const float BONUS_RUN_XM = 80;
 /** maximum horizontal climb velocity */
@@ -1210,6 +1210,7 @@ Player::handle_horizontal_input()
   float ax = 0;
   float ay = m_physic.get_acceleration_y();
 
+  bool holding_action = m_controller->hold(Control::ACTION);
   float dirsign = 0;
   if (!m_duck || m_physic.get_velocity_y() != 0) {
     if (m_controller->hold(Control::LEFT) && !m_controller->hold(Control::RIGHT)) {
@@ -1270,15 +1271,21 @@ Player::handle_horizontal_input()
       ax = std::max(ax, OVERSPEED_DECELERATION);
     }
   } else {
-    if ( vx * dirsign < MAX_WALK_XM ) {
+    float max_xm;
+    if (holding_action) {
       ax = dirsign * WALK_ACCELERATION_X;
+      max_xm = MAX_WALK_XM;
     } else {
       ax = dirsign * RUN_ACCELERATION_X;
+      max_xm = MAX_RUN_XM;
+    }
+    if (get_bonus() == BONUS_AIR) {
+      max_xm += BONUS_RUN_XM;
     }
     // limit speed
-    if (vx >= MAX_RUN_XM + BONUS_RUN_XM *((get_bonus() == BONUS_AIR) ? 1 : 0)) {
+    if (vx >= max_xm) {
       ax = std::min(ax, -OVERSPEED_DECELERATION);
-    } else if (vx <= -MAX_RUN_XM - BONUS_RUN_XM * ((get_bonus() == BONUS_AIR) ? 1 : 0)) {
+    } else if (vx <= -max_xm) {
       ax = std::max(ax, OVERSPEED_DECELERATION);
     }
   }
