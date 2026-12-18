@@ -1289,8 +1289,8 @@ Player::handle_horizontal_input()
     ax = std::max(ax, OVERSPEED_DECELERATION);
   }
 
-  // we can reach MIN_WALK_SPEED without any acceleration
-  if (dirsign != 0 && fabsf(vx) < MIN_WALK_SPEED) {
+  if (on_ground() && dirsign != 0 && fabsf(vx) < MIN_WALK_SPEED) {
+    // we can reach MIN_WALK_SPEED without any acceleration
     vx = dirsign * MIN_WALK_SPEED;
   }
 
