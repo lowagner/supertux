@@ -75,6 +75,8 @@ const std::vector<std::string> IDLE_STAGES
 const float WALK_ACCELERATION_X = 200;
 /** acceleration in horizontal direction when running */
 const float RUN_ACCELERATION_X = 400;
+/** reduction factor for how much less acceleration you get while backflipping. */
+const float BACKFLIP_ACCELERATION_PENALTY = 0.5;
 /** acceleration when skidding */
 const float SKID_XM = 200;
 /** time of skidding in seconds */
@@ -94,7 +96,7 @@ const float MAX_GLIDE_YM = 128;
 /** sliding down walls velocity */
 const float MAX_WALLCLING_YM = 64;
 /** instant velocity when tux starts to walk */
-const float WALK_SPEED = 100;
+const float MIN_WALK_SPEED = 110;
 /** rate at which m_boost decreases */
 const float BOOST_DECREASE_RATE = 500;
 /** rate at which the speed decreases if going above maximum */
@@ -714,7 +716,6 @@ Player::update(float dt_sec)
   if (m_backflipping && !m_dying) {
     //prevent player from changing direction when backflipping
     m_dir = (m_backflip_direction == 1) ? Direction::LEFT : Direction::RIGHT;
-    if (m_backflip_timer.started()) m_physic.set_velocity_x(100.0f * static_cast<float>(m_backflip_direction));
   }
 
   if (on_ground()) {
@@ -1184,7 +1185,7 @@ Player::apply_friction()
 {
   bool is_on_ground = on_ground();
   float velx = m_physic.get_velocity_x();
-  if (is_on_ground && (fabsf(velx) < (m_stone ? 5.f : WALK_SPEED))) {
+  if (is_on_ground && (fabsf(velx) < (m_stone ? 5.f : MIN_WALK_SPEED))) {
     m_physic.set_velocity_x(0);
     m_physic.set_acceleration_x(0);
     return;
@@ -1244,16 +1245,16 @@ Player::handle_horizontal_input()
       m_duck = true;
   }
 
-  if (m_crawl && on_ground() && std::abs(m_physic.get_velocity_x()) < WALK_SPEED)
+  if (m_crawl && on_ground() && std::abs(m_physic.get_velocity_x()) < MIN_WALK_SPEED)
   {
     if (m_controller->hold(Control::LEFT) && !m_controller->hold(Control::RIGHT))
     {
-      vx = -WALK_SPEED;
+      vx = -MIN_WALK_SPEED;
       m_dir = Direction::LEFT;
     }
     else if (m_controller->hold(Control::RIGHT) && !m_controller->hold(Control::LEFT))
     {
-      vx = WALK_SPEED;
+      vx = MIN_WALK_SPEED;
       m_dir = Direction::RIGHT;
     }
     else {
@@ -1261,17 +1262,12 @@ Player::handle_horizontal_input()
     }
   }
 
+  float max_xm;
   // do not run if we're holding something which slows us down
   if ( m_grabbed_object && m_grabbed_object->is_hampering() ) {
     ax = dirsign * WALK_ACCELERATION_X;
-    // limit speed
-    if (vx >= MAX_WALK_XM && dirsign > 0) {
-      ax = std::min(ax, -OVERSPEED_DECELERATION);
-    } else if (vx <= -MAX_WALK_XM && dirsign < 0) {
-      ax = std::max(ax, OVERSPEED_DECELERATION);
-    }
+    max_xm = MAX_WALK_XM;
   } else {
-    float max_xm;
     if (holding_action) {
       ax = dirsign * WALK_ACCELERATION_X;
       max_xm = MAX_WALK_XM;
@@ -1282,17 +1278,20 @@ Player::handle_horizontal_input()
     if (get_bonus() == BONUS_AIR) {
       max_xm += BONUS_RUN_XM;
     }
-    // limit speed
-    if (vx >= max_xm) {
-      ax = std::min(ax, -OVERSPEED_DECELERATION);
-    } else if (vx <= -max_xm) {
-      ax = std::max(ax, OVERSPEED_DECELERATION);
+    if (m_backflipping) {
+      ax *= BACKFLIP_ACCELERATION_PENALTY;
     }
   }
+  // limit speed
+  if (vx >= max_xm) {
+    ax = std::min(ax, -OVERSPEED_DECELERATION);
+  } else if (vx <= -max_xm) {
+    ax = std::max(ax, OVERSPEED_DECELERATION);
+  }
 
-  // we can reach WALK_SPEED without any acceleration
-  if (dirsign != 0 && fabsf(vx) < WALK_SPEED) {
-    vx = dirsign * WALK_SPEED;
+  // we can reach MIN_WALK_SPEED without any acceleration
+  if (dirsign != 0 && fabsf(vx) < MIN_WALK_SPEED) {
+    vx = dirsign * MIN_WALK_SPEED;
   }
 
   //Check speedlimit.
@@ -1433,6 +1432,7 @@ Player::do_backflip() {
   do_jump((get_bonus() == BONUS_AIR) ? -720.0f : -580.0f);
   SoundManager::current()->play("sounds/flip.wav", get_pos());
   m_backflip_timer.start(TUX_BACKFLIP_TIME);
+  m_physic.set_velocity_x(100.0f * m_backflip_direction);
 }
 
 void
@@ -1663,7 +1663,7 @@ Player::handle_input()
     m_peekingY = Direction::DOWN;
 
   /* Handle horizontal movement: */
-  if (!m_backflipping && !m_stone && !m_swimming && !m_sliding) handle_horizontal_input();
+  if (!m_stone && !m_swimming && !m_sliding) handle_horizontal_input();
 
   /* Jump/jumping? */
   if (on_ground())
