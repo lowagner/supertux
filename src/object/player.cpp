@@ -2437,9 +2437,10 @@ Player::handle_collision_logic(const CollisionHit& hit)
       m_physic.set_velocity_y(.2f);
   }
 
-  if (m_stone && m_floor_normal.y == 0 && (((m_physic.get_velocity_x() < -MAX_RUN_XM) && hit.left) ||
-    ((m_physic.get_velocity_x() > MAX_RUN_XM) && hit.right)))
-  {
+  if (m_stone && m_floor_normal.y == 0 && (
+    ((m_physic.get_velocity_x() < -MAX_RUN_XM) && hit.left) ||
+    ((m_physic.get_velocity_x() > MAX_RUN_XM) && hit.right)
+  )) {
     m_physic.set_acceleration_x(0);
     m_physic.set_velocity_x(0);
     stop_rolling();

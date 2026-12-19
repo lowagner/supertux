@@ -48,7 +48,7 @@ static const float VERTICAL_MARGIN = 196.f; // 6 tiles.
 static const float PEEK_ADD_HORIZONTAL_MARGIN = 320.f; // 10 tiles.
 static const float PEEK_ADD_VERTICAL_MARGIN = 320.f; // 10 tiles.
 
-/* 0 = no movement, 1 = no smooth adaptation. */
+/* lerp for multiplayer camera. 0 = no movement, 1 = no smooth adaptation. */
 static const float MULTIPLAYER_CAM_WEIGHT = 0.1f;
 
 Camera::Camera(const std::string& name) :
@@ -358,14 +358,7 @@ Camera::update(float dt_sec)
 
   switch (m_mode) {
     case Mode::NORMAL:
-      if (Sector::current() && Sector::current()->get_object_count<Player>() > 1)
-      {
-        update_scroll_normal_multiplayer(dt_sec);
-      }
-      else
-      {
-        update_scroll_normal(dt_sec);
-      }
+      update_scroll_normal(dt_sec);
       break;
     case Mode::MANUAL:
       keep_in_bounds(m_translation);
@@ -499,8 +492,11 @@ Camera::update_earthquake()
 void
 Camera::update_scroll_normal(float dt_sec)
 {
+  if (Sector::current() && Sector::current()->get_object_count<Player>() > 1) {
+    return update_scroll_normal_multiplayer(dt_sec);
+  }
+
   Player& player = *d_sector->get_players()[0];
-  // TODO: Co-op mode needs a good camera.
   const Vector player_pos(player.get_bbox().get_left(),
                           player.get_bbox().get_bottom());
   static Vector last_player_pos = player_pos;
@@ -511,17 +507,19 @@ Camera::update_scroll_normal(float dt_sec)
   if (dt_sec < CAMERA_EPSILON)
     return;
 
-  /****** Vertical Scrolling part. ******/
-  if (!player.is_dying())
-  {
-    m_cached_translation.y = math::clamp(m_cached_translation.y,
-                                         player_pos.y - m_screen_size.height * 0.67f,
-                                         player_pos.y - m_screen_size.height * 0.33f);
+  if (player.is_dying()) {
+    m_translation = m_cached_translation;
+    keep_in_bounds(m_translation);
+    keep_in_bounds(m_cached_translation);
+    return;
   }
 
+  /****** Vertical Scrolling part. ******/
+  m_cached_translation.y = math::clamp(m_cached_translation.y,
+                                       player_pos.y - m_screen_size.height * 0.67f,
+                                       player_pos.y - m_screen_size.height * 0.33f);
   m_translation.y = m_cached_translation.y;
 
-  if (!player.is_dying())
   {
     const float top_edge = m_screen_size.height * 0.3f;
     const float bottom_edge = m_screen_size.height * 0.7f;
@@ -538,15 +536,14 @@ Camera::update_scroll_normal(float dt_sec)
 
     m_translation.y -= m_peek_pos.y;
     m_translation.y = math::clamp(m_translation.y,
-                                  player_pos.y - m_screen_size.height * 0.7f,
-                                  player_pos.y - m_screen_size.height * 0.3f);
+                                  player_pos.y - bottom_edge,
+                                  player_pos.y - top_edge);
     m_cached_translation.y = math::clamp(m_cached_translation.y,
-                                         player_pos.y - m_screen_size.height * 0.7f,
-                                         player_pos.y - m_screen_size.height * 0.3f);
+                                         player_pos.y - bottom_edge,
+                                         player_pos.y - top_edge);
   }
 
   /****** Horizontal scrolling part *******/
-  if (!player.is_dying())
   {
     const float left_end = m_screen_size.width * 0.4f;
     const float right_end = m_screen_size.width * 0.6f;
@@ -567,7 +564,6 @@ Camera::update_scroll_normal(float dt_sec)
 
   m_translation.x = m_cached_translation.x;
 
-  if (!player.is_dying())
   {
     const float left_edge = m_screen_size.width * 0.1666f;
     const float right_edge = m_screen_size.width * 0.8334f;
@@ -583,11 +579,11 @@ Camera::update_scroll_normal(float dt_sec)
 
     m_translation.x -= m_peek_pos.x;
     m_translation.x = math::clamp(m_translation.x,
-                                  player_pos.x - m_screen_size.width * 0.8334f,
-                                  player_pos.x - m_screen_size.width * 0.1666f);
+                                  player_pos.x - right_edge,
+                                  player_pos.x - left_edge);
     m_cached_translation.x = math::clamp(m_cached_translation.x,
-                                         player_pos.x - m_screen_size.width * 0.8334f,
-                                         player_pos.x - m_screen_size.width * 0.1666f);
+                                         player_pos.x - right_edge,
+                                         player_pos.x - left_edge);
   }
 
   keep_in_bounds(m_translation);
