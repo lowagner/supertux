@@ -79,8 +79,8 @@ const float RUN_ACCELERATION_X = 400;
 const float AIR_DECELERATION_X = 300;
 /** reduction factor for how much less acceleration you get while backflipping. */
 const float BACKFLIP_ACCELERATION_PENALTY = 0.5;
-/** acceleration when skidding */
-const float SKID_XM = 200;
+/** speed at which to start skidding animation when trying to turn. */
+const float MIN_SKID_SPEED = 200;
 /** time of skidding in seconds */
 const float SKID_TIME = .3f;
 /** maximum walk velocity (pixel/s) */
@@ -223,7 +223,7 @@ Player::Player(PlayerStatus& player_status, const std::string& name_, int player
   m_dying_timer(),
   m_second_growup_sound_timer(),
   m_growing(false),
-  m_backflip_timer(),
+  m_backflip_timer(), // TODO: can we remove this now that we let backflipping be controlled?
   m_physic(),
   m_visible(true),
   m_grabbed_object(nullptr),
@@ -1305,7 +1305,7 @@ Player::handle_horizontal_input()
   if ((vx < 0 && dirsign >0) || (vx>0 && dirsign<0)) {
     if (on_ground()) {
       // let's skid!
-      if (fabsf(vx)>SKID_XM && !m_skidding_timer.started()) {
+      if (fabsf(vx)>MIN_SKID_SPEED && !m_skidding_timer.started()) {
         m_skidding_timer.start(SKID_TIME);
         SoundManager::current()->play("sounds/skid.wav", get_pos());
         // dust some particles

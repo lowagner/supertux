@@ -4,6 +4,16 @@ jumping on ladders: should activate if holding up, not just pressing up
 * NOTE: this is what the code is doing, why does it feel bad in certain places???
 
 fireballs launch speed feels fast when not running
+fireballs should bounce off walls
+fireballs should not be limited to 3, but should be limited by cooldown
 
 better art for powerups.
 * jetpack for air_boost
+
+spin jumps should make you impervious to spikes (like SMW)
+
+bounces off of enemies should get you a bit higher
+
+better support for jumping when running down an incline
+
+hitting an obstacle should cancel x momentum
